@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarginIQ — Ecommerce Profit Calculator</title>
+<meta name="description" content="Know your exact profit, margin and ROI before you buy a single unit. Real-time ecommerce profit calculator for Amazon FBA, Shopify, eBay, Etsy & MercadoLibre.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ───────────────────────────────────────────── */
+:root {
+  --bg:       #050508;
+  --s1:       #0c0c12;
+  --s2:       #111119;
+  --s3:       #181820;
+  --border:   #1e1e2e;
+  --border-hi:#2a2a40;
+  --accent:   #00f5aa;
+  --accent2:  #00c98a;
+  --purple:   #8b7fff;
+  --purple2:  #6f5fff;
+  --warn:     #fbbf24;
+  --danger:   #f87171;
+  --text:     #f0f0fa;
+  --text2:    #c8c8e0;
+  --muted:    #5a5a7a;
+  --muted2:   #3a3a58;
+  --good:     #00f5aa;
+  --mid:      #fbbf24;
+  --bad:      #f87171;
+  --r:        10px;
+  --r-lg:     16px;
+  --r-xl:     22px;
+  --glow-g:   0 0 30px rgba(0,245,170,.12);
+  --glow-p:   0 0 30px rgba(139,127,255,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'JetBrains Mono',monospace;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Subtle dot matrix background */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image: radial-gradient(circle, rgba(0,245,170,.06) 1px, transparent 1px);
+  background-size:32px 32px;
+  pointer-events:none;z-index:0;
+}
+
+/* Ambient glow orbs */
+body::after{
+  content:'';
+  position:fixed;
+  top:-20%;left:-10%;
+  width:60vw;height:60vw;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,245,170,.04) 0%,transparent 65%);
+  pointer-events:none;z-index:0;
+}
+
+.orb-2{
+  position:fixed;
+  bottom:-20%;right:-10%;
+  width:50vw;height:50vw;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(139,127,255,.05) 0%,transparent 65%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── NAV ─────────────────────────────────────────────── */
+nav{
+  position:sticky;top:0;z-index:200;
+  background:rgba(5,5,8,.85);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  height:60px;
+  display:flex;align-items:center;
+  padding:0 max(1.5rem, calc(50vw - 580px));
+  justify-content:space-between;
+  gap:1rem;
+}
+.logo{
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:700;font-size:19px;
+  color:var(--accent);letter-spacing:-.04em;
+  text-decoration:none;
+  display:flex;align-items:center;gap:2px;
+}
+.logo-mark{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;border-radius:6px;
+  background:var(--accent);
+  color:#050508;
+  font-size:13px;font-weight:700;
+  margin-right:6px;
+  flex-shrink:0;
+}
+.logo span{color:var(--text2)}
+.nav-r{display:flex;align-items:center;gap:10px}
+.plan-chip{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.14em;
+  padding:3px 10px;border-radius:20px;
+  background:rgba(0,245,170,.08);
+  color:var(--accent);
+  border:1px solid rgba(0,245,170,.18);
+}
+.btn{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:12px;font-weight:600;
+  padding:7px 16px;border-radius:8px;
+  border:none;cursor:pointer;
+  transition:all .2s cubic-bezier(.4,0,.2,1);
+  letter-spacing:.01em;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn-ghost{
+  background:transparent;
+  border:1px solid var(--border-hi);
+  color:var(--muted);
+}
+.btn-ghost:hover{color:var(--text);border-color:var(--muted);background:rgba(255,255,255,.03)}
+.btn-purple{
+  background:linear-gradient(135deg,var(--purple2),var(--purple));
+  color:#fff;
+  box-shadow:0 2px 16px rgba(139,127,255,.25);
+}
+.btn-purple:hover{box-shadow:0 4px 24px rgba(139,127,255,.4)}
+.btn-green{
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  color:#050508;
+  font-weight:700;
+  box-shadow:0 2px 16px rgba(0,245,170,.22);
+}
+.btn-green:hover{box-shadow:0 4px 24px rgba(0,245,170,.38)}
+
+/* ── LAYOUT ──────────────────────────────────────────── */
+.page{position:relative;z-index:1}
+.container{
+  max-width:1120px;
+  margin:0 auto;
+  padding:0 1.5rem;
+}
+
+/* ── HERO ────────────────────────────────────────────── */
+.hero{
+  text-align:center;
+  padding:5.5rem 1.5rem 3.5rem;
+  animation:fadeDown .7s cubic-bezier(.4,0,.2,1) both;
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--accent);
+  border:1px solid rgba(0,245,170,.22);
+  background:rgba(0,245,170,.05);
+  padding:6px 16px;border-radius:20px;
+  margin-bottom:1.5rem;
+}
+.hero-tag-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--accent);
+  animation:pulse 2s ease infinite;
+}
+.hero h1{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:clamp(2.2rem,6vw,4rem);
+  font-weight:700;line-height:1.05;letter-spacing:-.03em;
+  color:var(--text);
+  margin-bottom:1.25rem;
+}
+.hero h1 em{
+  font-style:normal;
+  background:linear-gradient(135deg,var(--accent) 0%,#7fffd4 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero p{
+  color:var(--muted);font-size:15px;
+  max-width:480px;margin:0 auto 2.25rem;
+  line-height:1.7;font-family:'Space Grotesk',sans-serif;
+}
+.hero-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hero-note{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--muted);
+  margin-top:1.25rem;letter-spacing:.06em;
+}
+.hero-note span{color:var(--accent);opacity:.7}
+
+/* ── TRUST BAR ───────────────────────────────────────── */
+.trust-bar{
+  display:flex;align-items:center;justify-content:center;
+  gap:2.5rem;flex-wrap:wrap;
+  padding:1rem 1.5rem;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  background:rgba(11,11,18,.7);
+  font-size:10px;color:var(--muted);
+  letter-spacing:.08em;
+  animation:fadeUp .5s .15s ease both;
+}
+.trust-item{display:flex;align-items:center;gap:7px;font-family:'JetBrains Mono',monospace}
+.trust-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 6px var(--accent);
+  animation:pulse 2.5s ease infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+/* ── SECTION ─────────────────────────────────────────── */
+.section{padding:4rem 0}
+.section-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:.75rem;
+  opacity:.8;
+}
+.section-title{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:clamp(1.5rem,3.5vw,2.2rem);
+  font-weight:700;margin-bottom:.6rem;
+  letter-spacing:-.025em;
+}
+.section-sub{
+  color:var(--muted);font-size:13px;line-height:1.65;
+  font-family:'Space Grotesk',sans-serif;
+}
+
+/* ── PRICING ─────────────────────────────────────────── */
+.pricing-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+  margin-top:2.5rem;
+}
+@media(max-width:700px){.pricing-grid{grid-template-columns:1fr}}
+.plan-card{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:var(--r-xl);
+  padding:1.75rem;
+  position:relative;
+  transition:all .25s cubic-bezier(.4,0,.2,1);
+}
+.plan-card:hover{
+  border-color:var(--border-hi);
+  transform:translateY(-3px);
+  box-shadow:0 12px 40px rgba(0,0,0,.4);
+}
+.plan-card.featured{
+  border:1px solid rgba(0,245,170,.3);
+  background:linear-gradient(160deg,rgba(0,245,170,.05) 0%,var(--s1) 60%);
+  box-shadow:var(--glow-g),0 0 0 1px rgba(0,245,170,.1) inset;
+}
+.plan-card.featured:hover{
+  border-color:rgba(0,245,170,.5);
+  box-shadow:var(--glow-g),0 16px 50px rgba(0,0,0,.5),0 0 0 1px rgba(0,245,170,.15) inset;
+}
+.plan-badge{
+  position:absolute;top:-12px;left:50%;transform:translateX(-50%);
+  font-family:'Space Grotesk',sans-serif;font-size:9px;font-weight:700;
+  padding:3px 14px;border-radius:20px;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  color:#050508;
+  letter-spacing:.1em;white-space:nowrap;
+  text-transform:uppercase;
+}
+.plan-name{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;font-weight:500;
+  color:var(--muted);letter-spacing:.14em;text-transform:uppercase;
+  margin-bottom:.75rem;
+}
+.plan-price{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:2.8rem;font-weight:700;
+  line-height:1;margin-bottom:.4rem;
+  color:var(--text);letter-spacing:-.04em;
+}
+.plan-price span{font-size:1rem;color:var(--muted);font-weight:400;letter-spacing:0}
+.plan-desc{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:12px;color:var(--muted);margin-bottom:1.5rem;line-height:1.6;
+}
+.plan-divider{
+  height:1px;background:var(--border);margin-bottom:1.25rem;
+}
+.plan-features{list-style:none;margin-bottom:1.75rem}
+.plan-features li{
+  font-size:11px;color:var(--muted);
+  padding:6px 0;
+  border-bottom:.5px solid var(--border);
+  display:flex;gap:9px;align-items:flex-start;
+  font-family:'Space Grotesk',sans-serif;
+}
+.plan-features li:last-child{border-bottom:none}
+.plan-features li .ico{flex-shrink:0;margin-top:1px;font-size:12px;line-height:1.2}
+.plan-features li.on{color:var(--text2)}
+.plan-features li.on .ico{color:var(--accent)}
+.plan-features li.off .ico{color:var(--muted2)}
+.plan-features li.off{color:var(--muted2)}
+.plan-features li.gate .ico{color:var(--warn)}
+.plan-cta{width:100%;padding:10px 16px}
+
+/* ── CALCULATOR ──────────────────────────────────────── */
+.calc-section{
+  padding:3rem 0 5rem;
+  animation:fadeUp .5s .2s ease both;
+}
+.platforms{
+  display:flex;gap:6px;flex-wrap:wrap;
+  margin-bottom:1.75rem;
+}
+.plat-btn{
+  flex:1;min-width:95px;
+  padding:10px 14px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--muted);
+  font-family:'Space Grotesk',sans-serif;
+  font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .2s cubic-bezier(.4,0,.2,1);
+  text-align:center;
+}
+.plat-btn:hover{border-color:var(--border-hi);color:var(--text);background:rgba(255,255,255,.02)}
+.plat-btn.active{
+  background:rgba(0,245,170,.07);
+  border-color:rgba(0,245,170,.35);
+  color:var(--accent);
+  box-shadow:0 0 20px rgba(0,245,170,.08);
+}
+.calc-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+@media(max-width:620px){.calc-grid{grid-template-columns:1fr}}
+.panel{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:var(--r-xl);
+  padding:1.5rem;
+  transition:border-color .2s;
+}
+.panel:hover{border-color:var(--border-hi)}
+.panel-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:1.25rem;
+  display:flex;align-items:center;gap:10px;
+}
+.panel-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.field{margin-bottom:1rem}
+.field-label{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:11px;color:var(--muted);
+  margin-bottom:7px;
+  display:flex;justify-content:space-between;align-items:center;
+  font-weight:500;
+}
+.field-sub{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;color:var(--muted2);
+}
+.inp-wrap{position:relative;display:flex;align-items:center}
+.pfx,.sfx{
+  position:absolute;font-size:12px;color:var(--muted);
+  pointer-events:none;font-family:'JetBrains Mono',monospace;
+}
+.pfx{left:12px}.sfx{right:12px}
+input[type=number]{
+  width:100%;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:14px;
+  padding:10px 36px 10px 30px;
+  transition:all .2s cubic-bezier(.4,0,.2,1);
+  -moz-appearance:textfield;
+}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+input[type=number]:focus{
+  outline:none;
+  border-color:rgba(139,127,255,.5);
+  background:rgba(139,127,255,.04);
+  box-shadow:0 0 0 3px rgba(139,127,255,.08);
+}
+.slider-field{margin-bottom:1.1rem}
+.slider-row{display:flex;align-items:center;gap:12px;margin-top:7px}
+input[type=range]{
+  flex:1;-webkit-appearance:none;
+  height:3px;border-radius:3px;
+  background:var(--border);cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:16px;height:16px;border-radius:50%;
+  background:var(--purple);cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+  box-shadow:0 0 0 3px rgba(139,127,255,.2);
+}
+input[type=range]::-webkit-slider-thumb:hover{
+  transform:scale(1.2);
+  box-shadow:0 0 0 5px rgba(139,127,255,.25);
+}
+.sval{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;color:var(--accent);min-width:40px;text-align:right;font-weight:500;
+}
+.fee-note{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;color:rgba(0,245,170,.4);margin-top:5px;letter-spacing:.04em;
+}
+
+/* Results */
+.results-panel{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r-xl);padding:1.5rem;
+  grid-column:1/-1;
+  transition:border-color .2s;
+}
+.results-panel:hover{border-color:var(--border-hi)}
+.profit-hero{
+  text-align:center;padding:1.75rem 1.35rem;
+  background:var(--s2);border-radius:14px;
+  margin-bottom:1.25rem;
+  position:relative;overflow:hidden;
+}
+.profit-hero::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 130%,rgba(0,245,170,.09) 0%,transparent 60%);
+}
+.profit-hero::after{
+  content:'';position:absolute;
+  bottom:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,245,170,.15),transparent);
+}
+.profit-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:8px;
+}
+.profit-amount{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:clamp(2.6rem,7vw,4rem);
+  font-weight:700;line-height:1;
+  transition:color .3s;letter-spacing:-.04em;
+}
+.profit-amount.good{color:var(--good);text-shadow:0 0 40px rgba(0,245,170,.25)}
+.profit-amount.mid{color:var(--mid);text-shadow:0 0 40px rgba(251,191,36,.2)}
+.profit-amount.bad{color:var(--bad);text-shadow:0 0 40px rgba(248,113,113,.2)}
+.profit-verdict{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:12px;margin-top:8px;opacity:.6;font-weight:500;
+}
+.metrics{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px;margin-bottom:1.25rem;
+}
+@media(max-width:500px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.metric{
+  background:var(--s2);border-radius:12px;
+  padding:12px;text-align:center;
+  border:1px solid transparent;
+  transition:border-color .2s;
+}
+.metric:hover{border-color:var(--border)}
+.metric-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:6px;
+}
+.metric-value{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:18px;font-weight:700;
+  transition:color .3s;letter-spacing:-.02em;
+}
+.bar-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:10px;
+}
+.breakdown-bar{
+  height:8px;border-radius:4px;overflow:hidden;
+  display:flex;margin-bottom:14px;
+  background:var(--s2);gap:2px;
+}
+.bar-seg{height:100%;transition:width .5s cubic-bezier(.4,0,.2,1);border-radius:2px}
+.bc{background:#8b7fff}.bf{background:#fb8c6d}
+.bs{background:#fbbf24}.ba{background:#fb6db4}
+.bp{background:#00f5aa}
+.legend{display:flex;flex-wrap:wrap;gap:7px 16px}
+.legend-item{
+  display:flex;align-items:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--muted);
+}
+.legend-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.legend-item span{color:var(--text2)}
+
+/* Projection row — with gate */
+.proj-row{
+  margin-top:1.35rem;padding-top:1.35rem;
+  border-top:1px solid var(--border);
+}
+.proj-header{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;margin-bottom:14px;
+}
+.proj-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;
+}
+.proj-lock{
+  display:flex;align-items:center;gap:6px;
+  font-family:'Space Grotesk',sans-serif;
+  font-size:11px;font-weight:500;
+  color:var(--purple);cursor:pointer;
+  padding:5px 12px;border-radius:8px;
+  border:1px solid rgba(139,127,255,.25);
+  background:rgba(139,127,255,.06);
+  transition:all .2s;
+}
+.proj-lock:hover{background:rgba(139,127,255,.12);border-color:rgba(139,127,255,.4)}
+.proj-values{
+  display:grid;grid-template-columns:auto repeat(3,1fr);
+  gap:10px;align-items:center;
+}
+@media(max-width:520px){.proj-values{grid-template-columns:1fr 1fr}}
+.units-wrap{display:flex;align-items:center;gap:8px}
+.units-wrap label{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:11px;color:var(--muted);white-space:nowrap;font-weight:500;
+}
+.units-wrap input[type=number]{width:78px;padding:8px 10px}
+.proj-item{text-align:center}
+.proj-item-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;
+}
+.proj-item-value{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:20px;font-weight:700;color:var(--accent);letter-spacing:-.03em;
+}
+/* blurred gate state */
+.proj-item-value.blurred{
+  filter:blur(5px);
+  user-select:none;
+  pointer-events:none;
+  color:var(--muted);
+}
+
+/* Save product gate */
+.save-row{
+  margin-top:1.1rem;padding-top:1.1rem;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;
+}
+.save-btn{
+  display:flex;align-items:center;gap:7px;
+  font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;
+  padding:9px 18px;border-radius:9px;
+  background:rgba(0,245,170,.07);
+  border:1px solid rgba(0,245,170,.2);
+  color:var(--accent);cursor:pointer;
+  transition:all .2s;
+}
+.save-btn:hover{
+  background:rgba(0,245,170,.13);
+  border-color:rgba(0,245,170,.35);
+  box-shadow:0 0 20px rgba(0,245,170,.1);
+}
+.save-count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--muted);
+}
+.save-count strong{color:var(--warn)}
+
+/* Saved products panel */
+.saved-panel{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--r-xl);padding:1.35rem;
+  margin-top:14px;grid-column:1/-1;
+}
+.saved-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1rem;
+}
+.saved-title{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;font-weight:500;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+}
+.saved-list{display:flex;flex-direction:column;gap:8px}
+.saved-item{
+  display:grid;
+  grid-template-columns:1fr repeat(4,auto);
+  align-items:center;gap:8px;
+  background:var(--s2);border-radius:10px;
+  padding:11px 14px;font-size:12px;
+  border:1px solid transparent;
+  transition:border-color .2s;
+}
+.saved-item:hover{border-color:var(--border)}
+@media(max-width:540px){.saved-item{grid-template-columns:1fr 1fr;}}
+.saved-name{
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:600;color:var(--text);
+}
+.saved-chip{
+  font-family:'JetBrains Mono',monospace;
+  font-size:9px;padding:3px 9px;border-radius:20px;
+  white-space:nowrap;letter-spacing:.04em;
+}
+.chip-good{background:rgba(0,245,170,.1);color:var(--good)}
+.chip-mid{background:rgba(251,191,36,.1);color:var(--mid)}
+.chip-bad{background:rgba(248,113,113,.1);color:var(--bad)}
+.saved-del{
+  background:none;border:none;color:var(--muted);
+  cursor:pointer;font-size:13px;padding:3px 5px;
+  transition:color .2s;border-radius:4px;
+}
+.saved-del:hover{color:var(--bad);background:rgba(248,113,113,.08)}
+.upgrade-prompt{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px;
+  padding:12px 16px;
+  background:rgba(139,127,255,.06);
+  border:1px solid rgba(139,127,255,.2);
+  border-radius:12px;
+  font-family:'Space Grotesk',sans-serif;
+  font-size:12px;color:var(--muted);
+}
+.upgrade-prompt strong{color:var(--text)}
+
+/* ── MODALS ──────────────────────────────────────────── */
+.overlay{
+  display:none;position:fixed;inset:0;z-index:300;
+  background:rgba(3,3,8,.88);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  align-items:center;justify-content:center;padding:1rem;
+}
+.overlay.open{display:flex}
+.modal{
+  background:var(--s1);
+  border:1px solid var(--border-hi);
+  border-radius:22px;padding:2.25rem;
+  max-width:460px;width:100%;
+  text-align:center;
+  animation:fadeDown .3s cubic-bezier(.34,1.3,.64,1) both;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03) inset;
+}
+.modal-icon{font-size:2.5rem;margin-bottom:.85rem;line-height:1}
+.modal h2{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:1.5rem;font-weight:700;
+  margin-bottom:.6rem;letter-spacing:-.025em;
+}
+.modal p{
+  font-family:'Space Grotesk',sans-serif;
+  color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:1.5rem;
+}
+.modal-price{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:3rem;font-weight:700;color:var(--accent);
+  margin-bottom:.25rem;letter-spacing:-.04em;
+  text-shadow:0 0 40px rgba(0,245,170,.2);
+}
+.modal-price-sub{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--muted);margin-bottom:1.5rem;letter-spacing:.06em;
+}
+.modal-features{text-align:left;margin-bottom:1.5rem}
+.modal-features li{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:12.5px;color:var(--muted);
+  padding:7px 0;border-bottom:.5px solid var(--border);
+  list-style:none;display:flex;gap:9px;align-items:flex-start;
+}
+.modal-features li::before{content:'✓';color:var(--accent);font-weight:700;flex-shrink:0}
+.modal-features li:last-child{border:none}
+.btn-full{width:100%;padding:14px;border-radius:11px;font-size:14px;margin-bottom:10px}
+.btn-cancel{
+  background:none;border:none;color:var(--muted);
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;cursor:pointer;
+  transition:color .2s;
+}
+.btn-cancel:hover{color:var(--text)}
+.trial-note{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:11px;color:rgba(0,245,170,.7);
+  margin-bottom:1rem;padding:7px 14px;
+  background:rgba(0,245,170,.06);
+  border:1px solid rgba(0,245,170,.15);
+  border-radius:9px;font-weight:500;
+}
+
+/* ── FOOTER ──────────────────────────────────────────── */
+footer{
+  border-top:1px solid var(--border);
+  padding:2.5rem 1.5rem;
+  text-align:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--muted);
+  letter-spacing:.08em;
+}
+
+/* ── ANIMATIONS ──────────────────────────────────────── */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.pop{animation:pop .22s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes pop{from{transform:scale(.93)}to{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="orb-2"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo"><span class="logo-mark">M</span>Margin<span>IQ</span></a>
+  <div class="nav-r">
+    <span class="plan-chip" id="plan-chip">FREE PLAN</span>
+    <button class="btn btn-purple" onclick="openModal('upgrade')">Upgrade to Pro →</button>
+  </div>
+</nav>
+
+<!-- UPGRADE MODAL -->
+<div class="overlay" id="modal-upgrade">
+  <div class="modal">
+    <div class="modal-icon">⚡</div>
+    <h2>Upgrade to Pro</h2>
+    <div class="trial-note">🎉 Start with 30 days full Pro access — no credit card required</div>
+    <p>You've experienced the full tool. Don't lose what you've built — keep unlimited saved products, the comparator, and 12-month projections.</p>
+    <div class="modal-price">$9<span style="font-size:1rem;color:var(--muted)">/mo</span></div>
+    <div class="modal-price-sub">Cancel anytime · Billed monthly via Stripe</div>
+    <ul class="modal-features">
+      <li>Unlimited saved products (you have 3 on Free)</li>
+      <li>Compare up to 5 products side by side</li>
+      <li>12-month profit projections</li>
+      <li>Export results as PDF</li>
+      <li>Email alerts when platform fees change</li>
+      <li>All 5 platforms always unlocked</li>
+    </ul>
+    <button class="btn btn-green btn-full" onclick="goStripe()">Start Free 30-Day Trial →</button>
+    <br>
+    <button class="btn-cancel" onclick="closeModal('upgrade')">Stay on free plan</button>
+  </div>
+</div>
+
+<!-- SAVE LIMIT MODAL -->
+<div class="overlay" id="modal-save">
+  <div class="modal">
+    <div class="modal-icon">📦</div>
+    <h2>You've reached the Free limit</h2>
+    <p>Free plan saves up to <strong style="color:var(--text)">3 products</strong>. You're analyzing product #4 — upgrade to save it alongside the others and compare them all.</p>
+    <div class="modal-price" style="font-size:2rem">$9<span style="font-size:.9rem;color:var(--muted)">/mo</span></div>
+    <div class="modal-price-sub">Or delete a saved product to make room</div>
+    <ul class="modal-features">
+      <li>Unlimited saved products</li>
+      <li>Compare all your products side by side</li>
+      <li>12-month projections to justify big orders</li>
+      <li>PDF export for each product</li>
+    </ul>
+    <button class="btn btn-green btn-full" onclick="goStripe()">Upgrade — Start Free Trial →</button>
+    <br>
+    <button class="btn-cancel" onclick="closeModal('save')">Delete a product instead</button>
+  </div>
+</div>
+
+<!-- PROJECTION MODAL -->
+<div class="overlay" id="modal-proj">
+  <div class="modal">
+    <div class="modal-icon">📈</div>
+    <h2>Unlock 12-Month Projections</h2>
+    <p>Free plan shows <strong style="color:var(--text)">30-day projections only</strong>. Before committing to inventory, see your full 12-month forecast — monthly revenue, cumulative profit, and payback period.</p>
+    <div class="modal-price" style="font-size:2rem">$9<span style="font-size:.9rem;color:var(--muted)">/mo</span></div>
+    <div class="modal-price-sub">Start with a 30-day free trial</div>
+    <ul class="modal-features">
+      <li>12-month profit chart with monthly breakdown</li>
+      <li>Payback period calculator</li>
+      <li>Unlimited saved products</li>
+      <li>Product comparator</li>
+    </ul>
+    <button class="btn btn-green btn-full" onclick="goStripe()">Unlock Projections →</button>
+    <br>
+    <button class="btn-cancel" onclick="closeModal('proj')">Keep 30-day view</button>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag"><span class="hero-tag-dot"></span> Fees updated May 2026</div>
+    <h1>Know Your <em>Margins</em><br>Before You Buy</h1>
+    <p>Real-time profit calculator for Amazon FBA, Shopify, eBay, Etsy & MercadoLibre. No spreadsheets. No guessing.</p>
+    <div class="hero-btns">
+      <button class="btn btn-green" onclick="document.getElementById('calc').scrollIntoView({behavior:'smooth'})">Try it free — no signup →</button>
+      <button class="btn btn-ghost" onclick="openModal('upgrade')">See Pro features</button>
+    </div>
+    <div class="hero-note"><span>✦</span> Free forever · No credit card · Upgrade when you need more <span>✦</span></div>
+  </div>
+
+  <!-- TRUST BAR -->
+  <div class="trust-bar">
+    <div class="trust-item"><div class="trust-dot"></div> Amazon FBA 2026 fees</div>
+    <div class="trust-item"><div class="trust-dot"></div> Includes 3.5% fuel surcharge</div>
+    <div class="trust-item"><div class="trust-dot"></div> 5 platforms supported</div>
+    <div class="trust-item"><div class="trust-dot"></div> Updated when fees change</div>
+  </div>
+
+  <!-- PRICING -->
+  <div class="section" id="pricing">
+    <div class="container">
+      <div class="section-label">Pricing</div>
+      <div class="section-title">Simple, honest pricing</div>
+      <div class="section-sub">Start free. Upgrade only when the limits get in your way.</div>
+
+      <div class="pricing-grid">
+
+        <!-- FREE -->
+        <div class="plan-card">
+          <div class="plan-name">Free</div>
+          <div class="plan-price">$0 <span>forever</span></div>
+          <div class="plan-desc">Everything you need to validate your first products.</div>
+          <ul class="plan-features">
+            <li class="on"><span class="ico">✓</span>All 5 platforms</li>
+            <li class="on"><span class="ico">✓</span>Real-time calculator</li>
+            <li class="on"><span class="ico">✓</span>Always-updated fees</li>
+            <li class="gate"><span class="ico">⚠</span>Save up to 3 products</li>
+            <li class="gate"><span class="ico">⚠</span>30-day projections only</li>
+            <li class="off"><span class="ico">✗</span>Product comparator</li>
+            <li class="off"><span class="ico">✗</span>PDF export</li>
+            <li class="off"><span class="ico">✗</span>Fee change alerts</li>
+          </ul>
+          <button class="btn btn-ghost plan-cta" onclick="document.getElementById('calc').scrollIntoView({behavior:'smooth'})">Start for free →</button>
+        </div>
+
+        <!-- PRO -->
+        <div class="plan-card featured">
+          <div class="plan-badge">MOST POPULAR</div>
+          <div class="plan-name">Pro</div>
+          <div class="plan-price">$9 <span>/mo</span></div>
+          <div class="plan-desc">For sellers actively researching and scaling products.</div>
+          <ul class="plan-features">
+            <li class="on"><span class="ico">✓</span>Everything in Free</li>
+            <li class="on"><span class="ico">✓</span>Unlimited saved products</li>
+            <li class="on"><span class="ico">✓</span>Compare up to 5 products</li>
+            <li class="on"><span class="ico">✓</span>12-month projections</li>
+            <li class="on"><span class="ico">✓</span>PDF export</li>
+            <li class="on"><span class="ico">✓</span>Email alerts on fee changes</li>
+          </ul>
+          <button class="btn btn-green plan-cta" onclick="openModal('upgrade')">Start 30-day free trial →</button>
+        </div>
+
+        <!-- BUSINESS -->
+        <div class="plan-card">
+          <div class="plan-name">Business</div>
+          <div class="plan-price">$19 <span>/mo</span></div>
+          <div class="plan-desc">For teams and agencies managing multiple product lines.</div>
+          <ul class="plan-features">
+            <li class="on"><span class="ico">✓</span>Everything in Pro</li>
+            <li class="on"><span class="ico">✓</span>Up to 5 team members</li>
+            <li class="on"><span class="ico">✓</span>Compare up to 20 products</li>
+            <li class="on"><span class="ico">✓</span>Priority support</li>
+            <li class="on"><span class="ico">✓</span>Early access to new features</li>
+          </ul>
+          <button class="btn btn-ghost plan-cta" onclick="openModal('upgrade')">Contact us →</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- CALCULATOR -->
+  <div class="calc-section" id="calc">
+    <div class="container">
+      <div class="section-label">Calculator</div>
+      <div class="section-title">Analyze your product now</div>
+      <div class="section-sub" style="margin-bottom:1.5rem">Enter your numbers. Results update instantly.</div>
+
+      <!-- Platform tabs -->
+      <div class="platforms">
+        <button class="plat-btn active" onclick="setPlatform('amazon',this)">Amazon FBA</button>
+        <button class="plat-btn active" onclick="setPlatform('shopify',this)">Shopify</button>
+        <button class="plat-btn active" onclick="setPlatform('ebay',this)">eBay</button>
+        <button class="plat-btn active" onclick="setPlatform('etsy',this)">Etsy</button>
+        <button class="plat-btn active" onclick="setPlatform('mercado',this)">MercadoLibre</button>
+      </div>
+
+      <div class="calc-grid" id="calc-grid">
+
+        <!-- COSTS -->
+        <div class="panel">
+          <div class="panel-title">Your Costs</div>
+          <div class="field">
+            <div class="field-label">Product Cost (COGS) <span class="field-sub">per unit</span></div>
+            <div class="inp-wrap"><span class="pfx">$</span>
+              <input type="number" id="cogs" value="8.50" min="0" step="0.01" oninput="calc()">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Shipping to Warehouse <span class="field-sub">freight ÷ units</span></div>
+            <div class="inp-wrap"><span class="pfx">$</span>
+              <input type="number" id="ship" value="1.20" min="0" step="0.01" oninput="calc()">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Prep & Other Costs <span class="field-sub">per unit</span></div>
+            <div class="inp-wrap"><span class="pfx">$</span>
+              <input type="number" id="prep" value="0.30" min="0" step="0.01" oninput="calc()">
+            </div>
+          </div>
+        </div>
+
+        <!-- FEES & PRICE -->
+        <div class="panel">
+          <div class="panel-title">Fees & Price</div>
+          <div class="field">
+            <div class="field-label">Selling Price</div>
+            <div class="inp-wrap"><span class="pfx">$</span>
+              <input type="number" id="price" value="29.99" min="0" step="0.01" oninput="calc()">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Fulfillment Fee <span class="field-sub" id="fee-hint">FBA std</span></div>
+            <div class="inp-wrap"><span class="pfx">$</span>
+              <input type="number" id="platfee" value="3.86" min="0" step="0.01" oninput="calc()">
+            </div>
+            <div class="fee-note" id="fee-note">Includes 3.5% fuel surcharge (Apr 2026)</div>
+          </div>
+          <div class="slider-field">
+            <div class="field-label">Referral Fee</div>
+            <div class="slider-row">
+              <input type="range" id="ref" min="0" max="25" value="15" step=".5" oninput="syncRef(this.value)">
+              <span class="sval" id="ref-d">15%</span>
+            </div>
+          </div>
+          <div class="slider-field">
+            <div class="field-label">Ad Spend / unit</div>
+            <div class="slider-row">
+              <input type="range" id="ads" min="0" max="20" value="1.5" step=".25" oninput="syncAds(this.value)">
+              <span class="sval" id="ads-d">$1.50</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESULTS -->
+        <div class="results-panel">
+          <div class="panel-title">Live Results</div>
+
+          <div class="profit-hero">
+            <div class="profit-label">Net Profit per Unit</div>
+            <div class="profit-amount good" id="profit-amt">$0.00</div>
+            <div class="profit-verdict" id="verdict">—</div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric"><div class="metric-label">Margin</div><div class="metric-value" id="v-margin">0%</div></div>
+            <div class="metric"><div class="metric-label">ROI</div><div class="metric-value" id="v-roi">0%</div></div>
+            <div class="metric"><div class="metric-label">Break-even</div><div class="metric-value" id="v-be">$0</div></div>
+            <div class="metric"><div class="metric-label">Total Cost</div><div class="metric-value" id="v-tc">$0</div></div>
+          </div>
+
+          <div class="bar-title">Revenue Breakdown</div>
+          <div class="breakdown-bar">
+            <div class="bar-seg bc" id="b-c" style="width:0%"></div>
+            <div class="bar-seg bf" id="b-f" style="width:0%"></div>
+            <div class="bar-seg bs" id="b-s" style="width:0%"></div>
+            <div class="bar-seg ba" id="b-a" style="width:0%"></div>
+            <div class="bar-seg bp" id="b-p" style="width:0%"></div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#7c6dfa"></div>Cost <span id="lg-c">$0</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#fa8c6d"></div>Fees <span id="lg-f">$0</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#f7c948"></div>Shipping <span id="lg-s">$0</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#fa6db4"></div>Ads <span id="lg-a">$0</span></div>
+            <div class="legend-item"><div class="legend-dot" style="background:#00e5a0"></div>Profit <span id="lg-p">$0</span></div>
+          </div>
+
+          <!-- PROJECTIONS (gated after 1 month) -->
+          <div class="proj-row">
+            <div class="proj-header">
+              <div class="proj-title">Projections</div>
+              <div class="proj-lock" id="proj-lock" onclick="openModal('proj')" style="display:none">
+                🔒 Unlock 12-month view
+              </div>
+            </div>
+            <div class="proj-values">
+              <div class="units-wrap">
+                <label>Units/mo:</label>
+                <input type="number" id="units" value="50" min="1" oninput="calc()">
+              </div>
+              <div class="proj-item">
+                <div class="proj-item-label">Revenue</div>
+                <div class="proj-item-value" id="p-rev">$0</div>
+              </div>
+              <div class="proj-item">
+                <div class="proj-item-label" id="proj-mo-label">Mo. Profit</div>
+                <div class="proj-item-value" id="p-mo">$0</div>
+              </div>
+              <div class="proj-item">
+                <div class="proj-item-label" id="proj-yr-label">Annual</div>
+                <div class="proj-item-value blurred" id="p-yr" onclick="openModal('proj')" style="cursor:pointer">$0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SAVE ROW -->
+          <div class="save-row">
+            <div class="save-count">
+              Saved: <strong id="saved-count">0</strong> / <span id="saved-limit">3</span>
+              <span id="save-upgrade-hint" style="display:none"> · <span style="color:var(--purple);cursor:pointer" onclick="openModal('upgrade')">upgrade for unlimited</span></span>
+            </div>
+            <button class="save-btn" onclick="saveProduct()">
+              <span>＋</span> Save this product
+            </button>
+          </div>
+        </div>
+
+        <!-- SAVED PRODUCTS -->
+        <div class="saved-panel" id="saved-panel" style="display:none">
+          <div class="saved-header">
+            <div class="saved-title">Saved Products</div>
+            <div style="font-size:11px;color:var(--purple);cursor:pointer" onclick="openModal('upgrade')">🔒 Compare side-by-side (Pro)</div>
+          </div>
+          <div class="saved-list" id="saved-list"></div>
+        </div>
+
+      </div><!-- /calc-grid -->
+    </div>
+  </div>
+
+  <footer>
+    <div>MARGINIQ · FEES UPDATED REGULARLY · FREE PLAN AVAILABLE FOREVER</div>
+    <div style="margin-top:6px">© 2026 MarginIQ · <span style="cursor:pointer;text-decoration:underline" onclick="openModal('upgrade')">Upgrade to Pro</span></div>
+  </footer>
+
+</div><!-- /page -->
+
+<script>
+// ── PLATFORM FEES (update these when platforms change fees) ──
+const FEES = {
+  amazon:  {plat:3.86, ref:15,   note:'Includes 3.5% fuel surcharge (Apr 2026)', hint:'FBA Large Std ~1lb'},
+  shopify: {plat:0.30, ref:2.9,  note:'Shopify Payments 2.9% + $0.30/order',     hint:'Shopify Payments'},
+  ebay:    {plat:0,    ref:13,   note:'Final value fee varies by category',       hint:'Most categories ~13%'},
+  etsy:    {plat:0.20, ref:6.5,  note:'$0.20 listing + 6.5% transaction fee',    hint:'Standard Etsy fees'},
+  mercado: {plat:0,    ref:12,   note:'Sales fee varies by category',             hint:'Standard ~12%'},
+};
+const FEE_DATE = 'May 2026';
+
+// ── STATE ──
+let isPro = false;
+const FREE_SAVE_LIMIT = 3;
+let saved = JSON.parse(localStorage.getItem('miq_saved') || '[]');
+
+// ── INIT ──
+renderSaved();
+calc();
+
+// ── PLATFORM ──
+function setPlatform(p, el) {
+  document.querySelectorAll('.plat-btn').forEach(b => b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const d = FEES[p];
+  document.getElementById('platfee').value = d.plat.toFixed(2);
+  document.getElementById('ref').value = d.ref;
+  document.getElementById('ref-d').textContent = d.ref + '%';
+  document.getElementById('fee-note').textContent = d.note;
+  document.getElementById('fee-hint').textContent = d.hint;
+  calc();
+}
+
+// ── SLIDERS ──
+function syncRef(v) { document.getElementById('ref-d').textContent = parseFloat(v).toFixed(1)+'%'; calc(); }
+function syncAds(v) { document.getElementById('ads-d').textContent = '$'+parseFloat(v).toFixed(2); calc(); }
+
+// ── FORMAT ──
+function fmt(n) {
+  const s = n < 0 ? '-' : '';
+  const a = Math.abs(n);
+  return s + '$' + (a >= 1000 ? a.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',') : a.toFixed(2));
+}
+function fmtPct(n) { return n.toFixed(1)+'%'; }
+function colorOf(m) { return m >= 20 ? 'var(--good)' : m >= 10 ? 'var(--mid)' : 'var(--bad)'; }
+function clsOf(m)   { return m >= 20 ? 'good' : m >= 10 ? 'mid' : 'bad'; }
+
+// ── CALC ──
+function calc() {
+  const price   = parseFloat(document.getElementById('price').value)   || 0;
+  const cogs    = parseFloat(document.getElementById('cogs').value)    || 0;
+  const ship    = parseFloat(document.getElementById('ship').value)    || 0;
+  const prep    = parseFloat(document.getElementById('prep').value)    || 0;
+  const platfee = parseFloat(document.getElementById('platfee').value) || 0;
+  const ref_pct = parseFloat(document.getElementById('ref').value)     || 0;
+  const ads     = parseFloat(document.getElementById('ads').value)     || 0;
+  const units   = parseFloat(document.getElementById('units').value)   || 1;
+
+  const ref_fee   = price * (ref_pct / 100);
+  const tot_fees  = platfee + ref_fee;
+  const tot_cost  = cogs + ship + prep;
+  const tot_all   = tot_cost + tot_fees + ads;
+  const profit    = price - tot_all;
+  const margin    = price > 0 ? (profit/price)*100 : 0;
+  const roi       = tot_cost > 0 ? (profit/tot_cost)*100 : 0;
+
+  // Big number
+  const pa = document.getElementById('profit-amt');
+  pa.textContent = fmt(profit);
+  pa.className = 'profit-amount ' + clsOf(margin);
+  pa.classList.add('pop');
+  setTimeout(() => pa.classList.remove('pop'), 220);
+
+  // Verdict
+  const vd = document.getElementById('verdict');
+  if      (margin >= 25) vd.textContent = '🟢 Healthy — good to scale';
+  else if (margin >= 15) vd.textContent = '🟡 Acceptable — watch your ad spend';
+  else if (margin >= 0)  vd.textContent = '🟠 Thin margin — cut costs or raise price';
+  else                   vd.textContent = '🔴 Loss per unit — do not sell at this price';
+
+  // Metrics
+  const sm = (id,v,c) => { const e=document.getElementById(id); e.textContent=v; e.style.color=c; };
+  sm('v-margin', fmtPct(margin), colorOf(margin));
+  sm('v-roi',    fmtPct(roi),    roi>=50?'var(--good)':roi>=20?'var(--mid)':'var(--bad)');
+  sm('v-be',     fmt(tot_all),   'var(--text)');
+  sm('v-tc',     fmt(tot_all),   'var(--text)');
+
+  // Bar
+  const s = price > 0 ? price : 1;
+  const sp = (id,pct) => document.getElementById(id).style.width = Math.max(0,Math.min(100,pct))+'%';
+  sp('b-c', (cogs/s)*100);
+  sp('b-f', (tot_fees/s)*100);
+  sp('b-s', ((ship+prep)/s)*100);
+  sp('b-a', (ads/s)*100);
+  sp('b-p', Math.max(0,(profit/s)*100));
+
+  // Legend
+  document.getElementById('lg-c').textContent = fmt(cogs);
+  document.getElementById('lg-f').textContent = fmt(tot_fees);
+  document.getElementById('lg-s').textContent = fmt(ship+prep);
+  document.getElementById('lg-a').textContent = fmt(ads);
+  document.getElementById('lg-p').textContent = fmt(Math.max(0,profit));
+
+  // Projections — gate annual for free
+  document.getElementById('p-rev').textContent = fmt(price * units);
+  document.getElementById('p-mo').textContent  = fmt(profit * units);
+  if (isPro) {
+    const yr = document.getElementById('p-yr');
+    yr.textContent = fmt(profit * units * 12);
+    yr.classList.remove('blurred');
+    document.getElementById('proj-lock').style.display = 'none';
+    document.getElementById('proj-yr-label').textContent = 'Annual';
+  } else {
+    document.getElementById('p-yr').textContent = fmt(profit * units * 12);
+    document.getElementById('p-yr').classList.add('blurred');
+    document.getElementById('proj-lock').style.display = 'flex';
+    document.getElementById('proj-yr-label').textContent = 'Annual 🔒';
+  }
+}
+
+// ── SAVE PRODUCT ──
+function saveProduct() {
+  if (!isPro && saved.length >= FREE_SAVE_LIMIT) {
+    openModal('save'); return;
+  }
+  const price  = parseFloat(document.getElementById('price').value) || 0;
+  const cogs   = parseFloat(document.getElementById('cogs').value)  || 0;
+  const ship   = parseFloat(document.getElementById('ship').value)  || 0;
+  const prep   = parseFloat(document.getElementById('prep').value)  || 0;
+  const pf     = parseFloat(document.getElementById('platfee').value)||0;
+  const ref    = parseFloat(document.getElementById('ref').value)   || 0;
+  const ads    = parseFloat(document.getElementById('ads').value)   || 0;
+  const tot    = cogs+ship+prep+pf+(price*(ref/100))+ads;
+  const profit = price - tot;
+  const margin = price > 0 ? (profit/price)*100 : 0;
+  const name   = prompt('Product name:','My Product #'+(saved.length+1));
+  if (!name) return;
+  saved.push({name, price, profit, margin, ts: Date.now()});
+  localStorage.setItem('miq_saved', JSON.stringify(saved));
+  renderSaved();
+}
+
+function deleteProduct(i) {
+  saved.splice(i,1);
+  localStorage.setItem('miq_saved', JSON.stringify(saved));
+  renderSaved();
+}
+
+function renderSaved() {
+  const list  = document.getElementById('saved-list');
+  const panel = document.getElementById('saved-panel');
+  const cnt   = document.getElementById('saved-count');
+  const hint  = document.getElementById('save-upgrade-hint');
+
+  cnt.textContent = saved.length;
+  hint.style.display = saved.length >= FREE_SAVE_LIMIT && !isPro ? 'inline' : 'none';
+
+  if (saved.length === 0) { panel.style.display='none'; return; }
+  panel.style.display='block';
+
+  list.innerHTML = saved.map((p,i) => `
+    <div class="saved-item">
+      <div class="saved-name">${p.name}</div>
+      <div class="saved-chip ${p.margin>=20?'chip-good':p.margin>=10?'chip-mid':'chip-bad'}">
+        ${p.margin.toFixed(1)}% margin
+      </div>
+      <div class="saved-chip chip-good">$${p.profit.toFixed(2)}/unit</div>
+      <div style="font-size:11px;color:var(--muted)">$${p.price.toFixed(2)}</div>
+      <button class="saved-del" onclick="deleteProduct(${i})">✕</button>
+    </div>
+  `).join('');
+
+  // Show upgrade prompt if at limit
+  if (!isPro && saved.length >= FREE_SAVE_LIMIT) {
+    list.innerHTML += `
+      <div class="upgrade-prompt">
+        <span><strong>Limit reached.</strong> Upgrade to save unlimited products & compare side-by-side.</span>
+        <button class="btn btn-purple" style="font-size:11px;padding:6px 12px" onclick="openModal('save')">Upgrade →</button>
+      </div>`;
+  }
+}
+
+// ── MODALS ──
+function openModal(id)  { document.getElementById('modal-'+id).classList.add('open'); }
+function closeModal(id) { document.getElementById('modal-'+id).classList.remove('open'); }
+
+function goStripe() {
+  // Replace with your actual Stripe payment link
+  window.open('https://buy.stripe.com/YOUR_STRIPE_LINK_HERE', '_blank');
+}
+
+// Close on backdrop
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+});
+</script>
+</body>
+</html>
